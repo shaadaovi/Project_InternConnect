@@ -107,9 +107,14 @@ if (
         $_SESSION['role'] = $authenticatedUser['role'];
         $_SESSION['logged_in'] = true;
 
-        if ($authenticatedUser['role'] === 'admin') {
+       if ($authenticatedUser['role'] === 'admin') {
 
             header("Location: ../admin-dashboard.php");
+            exit;
+
+        } elseif ($authenticatedUser['role'] === 'student') {
+
+            header("Location: ../student-dashboard.php");
             exit;
 
         } else {

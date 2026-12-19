@@ -235,4 +235,19 @@ class StudentController
 
         return $result;
     }
+
+    // Data for the student dashboard
+    public function dashboard($userId)
+    {
+        $profile = $this->studentModel->getProfile($userId);
+
+        if (!$profile) {
+            return null;
+        }
+
+        return [
+            'profile' => $profile,
+            'stats'   => $this->studentModel->getApplicationStats($profile['student_id'])
+        ];
+    }
 }
