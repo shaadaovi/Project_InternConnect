@@ -1,4 +1,16 @@
 <?php
+
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../app/Controllers/AdminController.php';
+
+$database = new Database();
+$db = $database->connect();
+
+$adminController = new AdminController($db);
+
+$verifiedInvitation = false;
+$invitationDetails = null;
+
 $adminRoles = [
     "verification-officer" => "Verification Officer",
     "internship-moderator" => "Internship Moderator",
@@ -10,7 +22,7 @@ $adminRoles = [
 $namePattern = "/^[A-Za-z]+( [A-Za-z]+)*$/";
 $emailPattern = "/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/";
 $phonePattern = "/^01[3-9][0-9]{8}$/";
-$securityCodePattern = "/^[A-Z0-9]{8,12}$/";
+$securityCodePattern = "/^[a-fA-F0-9]{32}$/";
 $staffIdPattern = "/^[A-Za-z][A-Za-z0-9_]{3,19}$/";
 $strongPasswordPattern = "/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/";
 
@@ -87,18 +99,48 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $confirmPassword = getPostValue("confirm-password");
     $agreeTerms = isset($_POST["agree-terms"]);
 
-    $securityCode = strtoupper($values["security-code"]);
-    if (empty($securityCode)) {
-        $errors["security-code"] = "Security code is required";
-    } elseif (!preg_match($securityCodePattern, $securityCode)) {
-        $errors["security-code"] = "Security code must be 8 to 12 letters or numbers with no spaces";
-    }
+   $securityCode = $values["security-code"];
 
-    if (empty($values["admin-role"])) {
-        $errors["admin-role"] = "Please select an administrator role";
-    } elseif (!in_array($values["admin-role"], array_keys($adminRoles), true)) {
-        $errors["admin-role"] = "Please select a valid administrator role";
+if (empty($securityCode)) {
+
+    $errors["security-code"] = "Security code is required";
+
+} elseif (!preg_match($securityCodePattern, $securityCode)) {
+
+    $errors["security-code"] = "Enter a valid 32-character invitation code";
+
+} else {
+
+    $invitationDetails = $adminController->verifyAdminInvitation(
+        $securityCode
+    );
+
+    if (!$invitationDetails) {
+
+        $errors["security-code"] = "Invalid, expired, or already used invitation code";
+
+    } else {
+
+        $verifiedInvitation = true;
+
+        // Assign the role specified in the invitation.
+        $values["admin-role"] = $invitationDetails["admin_role"];
     }
+}
+
+    if (!$verifiedInvitation) {
+
+    $errors["admin-role"] = "A valid invitation is required to assign an administrator role";
+
+} elseif (!in_array(
+    $values["admin-role"],
+    array_keys($adminRoles),
+    true
+)) {
+
+    $errors["admin-role"] = "Invalid administrator role assigned by invitation";
+
+}
 
     $letterFields = [
         "full-name" => ["Name cannot be empty", "Name should contain only letters"],
@@ -201,13 +243,44 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $errors["agree-terms"] = "You must agree before registering";
     }
 
-    if (!empty($errors)) {
-        $formMessage = "Please correct the errors shown above and try again.";
-        $formMessageClass = "form-message-error";
-    } else {
-        $formMessage = "Registration Successful!";
+   if (!empty($errors)) {
+
+    $formMessage = "Please correct the errors shown above and try again.";
+    $formMessageClass = "form-message-error";
+
+} else {
+
+    $registrationData = [
+        'invitation_code' => $securityCode,
+        'admin_role' => $invitationDetails['admin_role'],
+        'full_name' => $values['full-name'],
+        'staff_id' => $values['staff-id'],
+        'date_of_birth' => $values['date-of-birth'],
+        'phone' => $values['phone'],
+        'email' => $values['email'],
+        'address' => $values['street-address'],
+        'city' => $values['city'],
+        'postal_code' => $values['postal-code'],
+        'region' => $values['region'],
+        'country' => $values['country'],
+        'emergency_name' => $values['emergency-name'],
+        'emergency_relationship' => $values['emergency-relationship'],
+        'emergency_phone' => $values['emergency-phone'],
+        'password' => $password
+    ];
+
+    if ($adminController->registerAdmin($registrationData)) {
+
+        $formMessage = "Administrator registration successful! You can now log in.";
         $formMessageClass = "form-message-success";
+
+    } else {
+
+        $formMessage = "Registration failed. The email or staff ID may already exist, or the invitation may no longer be valid.";
+        $formMessageClass = "form-message-error";
+
     }
+}
 }
 ?>
 <!DOCTYPE html>
@@ -271,20 +344,40 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     </div>
 
                     <div class="form-group">
-                        <label for="admin-role">Administrator role</label>
-                        <select id="admin-role" name="admin-role"
-                                class="<?php echo errorClass($errors, "admin-role"); ?>">
-                            <option value="">Select your role</option>
-                            <?php foreach ($adminRoles as $roleValue => $roleLabel) { ?>
-                                <option value="<?php echo e($roleValue); ?>"<?php echo $values["admin-role"] === $roleValue ? " selected" : ""; ?>><?php echo e($roleLabel); ?></option>
-                            <?php } ?>
-                        </select>
-                        <p class="error-message" id="adminRoleError"><?php echo e(fieldError($errors, "admin-role")); ?></p>
-                        <p class="field-hint">
-                            For now you choose your role here. Later it will
-                            be assigned in your invitation.
-                        </p>
-                    </div>
+    <label for="admin-role">Assigned administrator role</label>
+
+    <?php if (
+        $verifiedInvitation &&
+        isset($adminRoles[$values["admin-role"]])
+    ): ?>
+
+        <input
+            type="text"
+            value="<?php echo e($adminRoles[$values["admin-role"]]); ?>"
+            readonly
+        >
+
+        <input
+            type="hidden"
+            id="admin-role"
+            name="admin-role"
+            value="<?php echo e($values["admin-role"]); ?>"
+        >
+
+    <?php else: ?>
+
+        <input
+            type="text"
+            value="Enter a valid invitation code first"
+            readonly
+        >
+
+    <?php endif; ?>
+
+    <p class="error-message" id="adminRoleError">
+        <?php echo e(fieldError($errors, "admin-role")); ?>
+    </p>
+</div>
 
                 </div>
 

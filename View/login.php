@@ -1,4 +1,19 @@
 <?php
+
+session_start();
+
+require_once __DIR__ . '/../config/Database.php';
+
+$database = new Database();
+$db = $database->connect();
+require_once __DIR__ . '/../app/Controllers/AuthController.php';
+
+$authController = new AuthController($db);
+// Generate CSRF token.
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $accountTypes = [
     "student" => "Student",
     "company" => "Company or Recruiter",
@@ -29,6 +44,15 @@ function e($text)
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    // Validate CSRF token.
+$submittedToken = $_POST['csrf_token'] ?? '';
+
+if (
+    empty($_SESSION['csrf_token']) ||
+    !hash_equals($_SESSION['csrf_token'], $submittedToken)
+) {
+    die("Invalid form submission. Please refresh the page and try again.");
+}
 
     $accountType = trim(getPostValue("account-type"));
     $userId = trim(getPostValue("user-id"));
@@ -57,12 +81,45 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if (!empty($errors)) {
-        $formMessage = "Please correct the errors shown above and try again.";
+
+    $formMessage = "Please correct the errors shown above and try again.";
+    $formMessageClass = "form-message-error";
+
+} else {
+
+    $authenticatedUser = $authController->login(
+        $userId,
+        $password,
+        $accountType
+    );
+
+    if (!$authenticatedUser) {
+
+        $formMessage = "Invalid login credentials or inactive account.";
         $formMessageClass = "form-message-error";
+
     } else {
-        $formMessage = "Login details are valid.";
-        $formMessageClass = "form-message-success";
+
+        session_regenerate_id(true);
+
+        $_SESSION['user_id'] = $authenticatedUser['user_id'];
+        $_SESSION['email'] = $authenticatedUser['email'];
+        $_SESSION['role'] = $authenticatedUser['role'];
+        $_SESSION['logged_in'] = true;
+
+        if ($authenticatedUser['role'] === 'admin') {
+
+            header("Location: ../admin-dashboard.php");
+            exit;
+
+        } else {
+
+            $formMessage = "Login successful. Your dashboard integration is pending.";
+            $formMessageClass = "form-message-success";
+
+        }
     }
+}
 }
 ?>
 <!DOCTYPE html>
@@ -133,7 +190,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 Enter your details to continue to your dashboard.
             </p>
 
-            <form id="loginForm" action="login.php" method="post" novalidate>
+           <form id="loginForm" action="login.php" method="post" novalidate>
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"
+    >
 
                 <div class="form-group">
 

@@ -86,7 +86,6 @@ showPasswordBox.addEventListener("click", function () {
 });
 
 loginForm.addEventListener("submit", function (event) {
-    event.preventDefault();
 
     let allValid = true;
 
@@ -97,17 +96,21 @@ loginForm.addEventListener("submit", function (event) {
     }
 
     if (!allValid) {
+
+        event.preventDefault();
+
         loginMessage.className = "form-message form-message-error";
         loginMessage.innerHTML =
             "Please correct the errors shown above and try again.";
 
         const firstError = document.querySelector(".input-error");
+
         if (firstError) {
             firstError.focus();
         }
+
         return;
     }
 
-    loginMessage.className = "form-message form-message-success";
-    loginMessage.innerHTML = "Login details are valid.";
+    // Allow the form to submit to PHP.
 });
