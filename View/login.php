@@ -1,3 +1,70 @@
+<?php
+$accountTypes = [
+    "student" => "Student",
+    "company" => "Company or Recruiter",
+    "faculty" => "Faculty or Advisor",
+    "admin" => "Administrator"
+];
+
+$emailPattern = "/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/";
+$userIdPattern = "/^[A-Za-z0-9_-]{3,30}$/";
+
+$accountType = "";
+$userId = "";
+$errors = [];
+$formMessage = "";
+$formMessageClass = "";
+
+function getPostValue($name)
+{
+    if (isset($_POST[$name]) && is_string($_POST[$name])) {
+        return $_POST[$name];
+    }
+    return "";
+}
+
+function e($text)
+{
+    return htmlspecialchars($text, ENT_QUOTES, "UTF-8");
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $accountType = trim(getPostValue("account-type"));
+    $userId = trim(getPostValue("user-id"));
+    $password = getPostValue("password");
+
+    if (empty($accountType)) {
+        $errors["accountType"] = "Please select your account type";
+    } elseif (!in_array($accountType, array_keys($accountTypes), true)) {
+        $errors["accountType"] = "Please select a valid account type";
+    }
+
+    if (empty($userId)) {
+        $errors["userId"] = "User ID or email cannot be empty";
+    } elseif (str_contains($userId, "@")) {
+        if (!filter_var($userId, FILTER_VALIDATE_EMAIL) || !preg_match($emailPattern, $userId)) {
+            $errors["userId"] = "Enter a valid email address";
+        }
+    } elseif (!preg_match($userIdPattern, $userId)) {
+        $errors["userId"] = "Enter a valid email address or a user ID (3 to 30 letters, numbers, hyphens or underscores)";
+    }
+
+    if (strlen($password) === 0) {
+        $errors["password"] = "Password cannot be empty";
+    } elseif (strlen($password) < 6) {
+        $errors["password"] = "Password must contain at least 6 characters";
+    }
+
+    if (!empty($errors)) {
+        $formMessage = "Please correct the errors shown above and try again.";
+        $formMessageClass = "form-message-error";
+    } else {
+        $formMessage = "Login details are valid.";
+        $formMessageClass = "form-message-success";
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,7 +74,7 @@
 
     <title>InternConnect | Log In</title>
 
-     <link rel="icon" type="image/png" href="../Images/favicon-512.png">
+    <link rel="icon" type="image/png" href="../Images/favicon-512.png">
 
     <link rel="stylesheet" href="../Login_css/login.css">
 </head>
@@ -17,8 +84,8 @@
     <header class="site-header">
 
         <a class="logo" href="homepage.html">
-    <img src="../Images/internconnect-logo.png" alt="InternConnect">
-</a>
+            <img src="../Images/internconnect-logo.png" alt="InternConnect">
+        </a>
 
         <p>University Internship Management System</p>
 
@@ -66,23 +133,24 @@
                 Enter your details to continue to your dashboard.
             </p>
 
-            <form id="loginForm" action="student-dashboard.html" method="post" novalidate>
+            <form id="loginForm" action="login.php" method="post" novalidate>
 
                 <div class="form-group">
 
                     <label for="account-type">Account Type</label>
 
-                    <select id="account-type" name="account-type">
+                    <select id="account-type"
+                            name="account-type"
+                            class="<?php echo isset($errors["accountType"]) ? "input-error" : ""; ?>">
 
                         <option value="">Select your account type</option>
-                        <option value="student">Student</option>
-                        <option value="company">Company or Recruiter</option>
-                        <option value="faculty">Faculty or Advisor</option>
-                        <option value="admin">Administrator</option>
+                        <?php foreach ($accountTypes as $value => $label) { ?>
+                            <option value="<?php echo e($value); ?>"<?php echo $accountType === $value ? " selected" : ""; ?>><?php echo e($label); ?></option>
+                        <?php } ?>
 
                     </select>
 
-                    <p class="error-message" id="accountTypeError"></p>
+                    <p class="error-message" id="accountTypeError"><?php echo e($errors["accountType"] ?? ""); ?></p>
 
                 </div>
 
@@ -93,9 +161,11 @@
                     <input type="text"
                            id="user-id"
                            name="user-id"
+                           class="<?php echo isset($errors["userId"]) ? "input-error" : ""; ?>"
+                           value="<?php echo e($userId); ?>"
                            placeholder="Enter your user ID or email">
 
-                    <p class="error-message" id="userIdError"></p>
+                    <p class="error-message" id="userIdError"><?php echo e($errors["userId"] ?? ""); ?></p>
 
                 </div>
 
@@ -106,9 +176,10 @@
                     <input type="password"
                            id="password"
                            name="password"
+                           class="<?php echo isset($errors["password"]) ? "input-error" : ""; ?>"
                            placeholder="Enter your password">
 
-                    <p class="error-message" id="passwordError"></p>
+                    <p class="error-message" id="passwordError"><?php echo e($errors["password"] ?? ""); ?></p>
 
                     <label class="show-password">
                         <input type="checkbox" id="show-password">
@@ -130,7 +201,7 @@
 
                 </div>
 
-                <p class="form-message" id="loginMessage"></p>
+                <p class="form-message <?php echo $formMessageClass; ?>" id="loginMessage"><?php echo e($formMessage); ?></p>
 
                 <button class="login-button" type="submit">
                     Log In

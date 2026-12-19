@@ -242,3 +242,9 @@ body {
         flex-direction: column-reverse;
     }
 }
+
+a.reset-button {
+    display: inline-block;
+    text-decoration: none;
+    text-align: center;
+}

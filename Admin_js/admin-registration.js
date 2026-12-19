@@ -177,6 +177,15 @@ function validatePostalCode() {
     return setError("postal-code", "");
 }
 
+function validateRegion() {
+    const region = getValue("region");
+
+    if (region !== "" && !namePattern.test(region)) {
+        return setError("region", "State or region should contain only letters");
+    }
+    return setError("region", "");
+}
+
 function validateCountry() {
     const country = getValue("country");
 
@@ -283,6 +292,7 @@ const validators = [
     { id: "street-address", check: validateStreetAddress },
     { id: "city", check: validateCity },
     { id: "postal-code", check: validatePostalCode },
+    { id: "region", check: validateRegion },
     { id: "country", check: validateCountry },
     { id: "emergency-name", check: validateEmergencyName },
     { id: "emergency-relationship", check: validateEmergencyRelationship },
@@ -326,8 +336,6 @@ adminForm.addEventListener("reset", function () {
 });
 
 adminForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-
     let allValid = true;
 
     for (let i = 0; i < validators.length; i++) {
@@ -337,6 +345,8 @@ adminForm.addEventListener("submit", function (event) {
     }
 
     if (!allValid) {
+        event.preventDefault();
+
         formMessage.className = "form-message form-message-error";
         formMessage.innerHTML =
             "Please correct the errors shown above and try again.";
@@ -345,9 +355,5 @@ adminForm.addEventListener("submit", function (event) {
         if (firstError) {
             firstError.focus();
         }
-        return;
     }
-
-    formMessage.className = "form-message form-message-success";
-    formMessage.innerHTML = "Registration Successful!";
 });
