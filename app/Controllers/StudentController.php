@@ -6,8 +6,17 @@
  * Step 2 will add StudentModel and save the student into the database.
  */
 
+require_once __DIR__ . '/../Models/StudentModel.php';
+
 class StudentController
 {
+    private $studentModel;
+
+    public function __construct($db)
+    {
+        $this->studentModel = new StudentModel($db);
+    }
+
     private $programs = [
         'bba', 'cse', 'eee', 'coe', 'ipe', 'architecture', 'pharmacy',
         'data-science', 'cyber-security', 'english', 'law',
@@ -175,11 +184,53 @@ class StudentController
             return $result;
         }
 
+        // CSRF check (same approach as the login page)
+        $token = $_POST['csrf_token'] ?? '';
+        if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
+            $result['errors']['form'] = 'Invalid request. Please reload the page and try again.';
+            return $result;
+        }
+
         $result['errors'] = $this->validateRegistration();
 
+        // Username / email / student ID must not already exist
         if (empty($result['errors'])) {
-            // Step 2: StudentModel will save the student to the database here.
-            $result['success'] = true;
+            $duplicate = $this->studentModel->findDuplicate(
+                $this->input('username'),
+                $this->input('university-email'),
+                $this->input('student-id')
+            );
+
+            if ($duplicate !== null) {
+                $result['errors'][$duplicate] = 'This value is already registered.';
+            }
+        }
+
+        // Save to the database
+        if (empty($result['errors'])) {
+            $saved = $this->studentModel->createStudent([
+                'first_name'       => $this->input('first-name'),
+                'last_name'        => $this->input('last-name'),
+                'username'         => $this->input('username'),
+                'university_email' => $this->input('university-email'),
+                'personal_email'   => $this->input('personal-email'),
+                'student_id'       => $this->input('student-id'),
+                'program'          => $this->input('program'),
+                'study_year'       => $this->input('study-year'),
+                'graduation_year'  => $this->input('graduation-year'),
+                'contact_number'   => $this->input('contact-number'),
+                'current_address'  => $this->input('current-address'),
+                'city'             => $this->input('city'),
+                'country'          => $this->input('country'),
+                'skills'           => $this->input('skills'),
+                'password'         => $_POST['password']
+            ]);
+
+            if ($saved) {
+                $result['success'] = true;
+            } else {
+                $result['errors']['form'] = 'Registration failed. Please try again.';
+            }
         }
 
         return $result;
