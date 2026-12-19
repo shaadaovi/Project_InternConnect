@@ -102,4 +102,33 @@ class StudentModel
             return false;
         }
     }
+
+    // READ (operation 1): student profile joined with the login account
+    public function getProfile($userId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT s.*, u.email, u.account_status, u.created_at AS joined_at
+             FROM students s
+             JOIN users u ON u.user_id = s.user_id
+             WHERE s.user_id = :user_id
+             LIMIT 1"
+        );
+        $stmt->execute([':user_id' => $userId]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    // READ (operation 2): number of applications per status for the dashboard
+    public function getApplicationStats($studentId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT status, COUNT(*) AS total
+             FROM applications
+             WHERE student_id = :student_id
+             GROUP BY status"
+        );
+        $stmt->execute([':student_id' => $studentId]);
+
+        return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
 }
