@@ -113,6 +113,7 @@ function validatePhone(phone) {
 // Form Submit Event
 registrationForm.addEventListener("submit", function(event) {
 
+    // Stop the submit first; send to PHP only if JS validation passes
     event.preventDefault();
 
 
@@ -178,8 +179,8 @@ registrationForm.addEventListener("submit", function(event) {
         phoneValid
     ) {
 
-        document.getElementById("registrationMessage").innerHTML =
-            "Registration Successful!";
+        // JS validation passed: submit to PHP for server-side validation
+        registrationForm.submit();
 
     }
     else {
