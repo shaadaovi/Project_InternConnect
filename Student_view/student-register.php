@@ -1,7 +1,15 @@
 <?php
+session_start();
+
+require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../app/Controllers/StudentController.php';
 
-$controller = new StudentController();
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+$database   = new Database();
+$controller = new StudentController($database->connect());
 $result  = $controller->register();
 $errors  = $result['errors'];
 $success = $result['success'];
@@ -115,6 +123,9 @@ function showError($errors, $field)
 
                 <!-- Student Registration Form -->
                 <form id="studentRegistrationForm" action="" method="post" novalidate>
+
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+
 
                     <div class="form-row">
 
@@ -565,6 +576,7 @@ function showError($errors, $field)
 
                     <!-- Overall JavaScript validation message -->
                     <?php showError($errors, 'terms'); ?>
+                    <?php showError($errors, 'form'); ?>
                     <p id="registrationMessage"><?php
                         if ($success) { echo 'Registration Successful!'; }
                         elseif (!empty($errors)) { echo 'Please correct the errors before submitting the form.'; }
