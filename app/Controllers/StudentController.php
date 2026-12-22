@@ -431,4 +431,30 @@ class StudentController
     {
         return $this->studentModel->getProfile($userId);
     }
+
+    // AJAX: availability check for the registration form. Returns an array for json_encode().
+    public function checkAvailability($field, $value)
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            return ['available' => false, 'message' => 'Value is empty.'];
+        }
+
+        if ($field === 'username' && !preg_match('/^[A-Za-z0-9_]{4,20}$/', $value)) {
+            return ['available' => false, 'message' => 'Username must be 4 to 20 letters, numbers or underscore.'];
+        }
+        if ($field === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            return ['available' => false, 'message' => 'Enter a valid email address.'];
+        }
+        if ($field === 'student-id' && !ctype_digit($value)) {
+            return ['available' => false, 'message' => 'Student ID must contain digits only.'];
+        }
+
+        if ($this->studentModel->isTaken($field, $value)) {
+            return ['available' => false, 'message' => 'Already registered.'];
+        }
+
+        return ['available' => true, 'message' => 'Available.'];
+    }
 }
