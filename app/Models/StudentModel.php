@@ -131,4 +131,189 @@ class StudentModel
 
         return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
     }
+
+    // Helper: student_id from the logged-in user_id
+    public function getStudentId($userId)
+    {
+        $stmt = $this->conn->prepare("SELECT student_id FROM students WHERE user_id = :user_id LIMIT 1");
+        $stmt->execute([':user_id' => $userId]);
+
+        return $stmt->fetchColumn();
+    }
+
+    // UPDATE (operation 3): edit profile (university email, username and ID stay fixed)
+    public function updateProfile($userId, $data)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE students
+             SET first_name = :first_name, last_name = :last_name,
+                 personal_email = :personal_email, program = :program,
+                 study_year = :study_year, graduation_year = :graduation_year,
+                 contact_number = :contact_number, current_address = :current_address,
+                 city = :city, country = :country, skills = :skills
+             WHERE user_id = :user_id"
+        );
+
+        return $stmt->execute([
+            ':first_name'      => $data['first_name'],
+            ':last_name'       => $data['last_name'],
+            ':personal_email'  => $data['personal_email'],
+            ':program'         => $data['program'],
+            ':study_year'      => $data['study_year'],
+            ':graduation_year' => $data['graduation_year'],
+            ':contact_number'  => $data['contact_number'],
+            ':current_address' => $data['current_address'],
+            ':city'            => $data['city'],
+            ':country'         => $data['country'],
+            ':skills'          => $data['skills'],
+            ':user_id'         => $userId
+        ]);
+    }
+
+    // UPDATE (operation 4): change password after checking the current one
+    public function changePassword($userId, $currentPassword, $newPassword)
+    {
+        $stmt = $this->conn->prepare("SELECT password_hash FROM users WHERE user_id = :user_id LIMIT 1");
+        $stmt->execute([':user_id' => $userId]);
+        $hash = $stmt->fetchColumn();
+
+        if (!$hash || !password_verify($currentPassword, $hash)) {
+            return false;
+        }
+
+        $stmt = $this->conn->prepare("UPDATE users SET password_hash = :hash WHERE user_id = :user_id");
+
+        return $stmt->execute([
+            ':hash'    => password_hash($newPassword, PASSWORD_DEFAULT),
+            ':user_id' => $userId
+        ]);
+    }
+
+    // READ / SEARCH (operation 5): approved internships, optional keyword and type filter
+    public function searchInternships($studentId, $keyword = '', $type = '')
+    {
+        $sql = "SELECT i.internship_id, i.title, i.description, i.requirements, i.location,
+                       i.internship_type, i.duration, i.stipend, i.application_deadline,
+                       c.company_name,
+                       (SELECT COUNT(*) FROM applications a
+                        WHERE a.internship_id = i.internship_id
+                          AND a.student_id = :student_id) AS already_applied
+                FROM internships i
+                JOIN companies c ON c.company_id = i.company_id
+                WHERE i.status = 'approved'
+                  AND (i.application_deadline IS NULL OR i.application_deadline >= CURDATE())";
+
+        $params = [':student_id' => $studentId];
+
+        if ($keyword !== '') {
+            $sql .= " AND (i.title LIKE :kw1 OR c.company_name LIKE :kw2 OR i.location LIKE :kw3)";
+            $params[':kw1'] = '%' . $keyword . '%';
+            $params[':kw2'] = '%' . $keyword . '%';
+            $params[':kw3'] = '%' . $keyword . '%';
+        }
+
+        if ($type !== '') {
+            $sql .= " AND i.internship_type = :type";
+            $params[':type'] = $type;
+        }
+
+        $sql .= " ORDER BY i.created_at DESC";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Internship types for the filter drop-down
+    public function getInternshipTypes()
+    {
+        $stmt = $this->conn->query(
+            "SELECT DISTINCT internship_type FROM internships
+             WHERE status = 'approved' AND internship_type IS NOT NULL AND internship_type <> ''
+             ORDER BY internship_type"
+        );
+
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    // CREATE (operation 6): apply for an internship
+    public function applyForInternship($studentId, $internshipId, $coverLetter)
+    {
+        // Internship must exist and be approved
+        $stmt = $this->conn->prepare("SELECT internship_id FROM internships WHERE internship_id = :id AND status = 'approved'");
+        $stmt->execute([':id' => $internshipId]);
+
+        if (!$stmt->fetch()) {
+            return 'invalid';
+        }
+
+        try {
+            $stmt = $this->conn->prepare(
+                "INSERT INTO applications (internship_id, student_id, cover_letter)
+                 VALUES (:internship_id, :student_id, :cover_letter)"
+            );
+            $stmt->execute([
+                ':internship_id' => $internshipId,
+                ':student_id'    => $studentId,
+                ':cover_letter'  => $coverLetter
+            ]);
+
+            return 'ok';
+
+        } catch (PDOException $e) {
+            // unique key (internship_id, student_id): already applied
+            return 'duplicate';
+        }
+    }
+
+    // READ (operation 7): my applications
+    public function getApplications($studentId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT a.application_id, a.status, a.applied_at, a.cover_letter,
+                    i.title, i.location, c.company_name
+             FROM applications a
+             JOIN internships i ON i.internship_id = a.internship_id
+             JOIN companies c ON c.company_id = i.company_id
+             WHERE a.student_id = :student_id
+             ORDER BY a.applied_at DESC"
+        );
+        $stmt->execute([':student_id' => $studentId]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // DELETE (operation 8): withdraw (remove) an application that is still 'submitted'
+    public function withdrawApplication($studentId, $applicationId)
+    {
+        $stmt = $this->conn->prepare(
+            "DELETE FROM applications
+             WHERE application_id = :application_id
+               AND student_id = :student_id
+               AND status = 'submitted'"
+        );
+        $stmt->execute([
+            ':application_id' => $applicationId,
+            ':student_id'     => $studentId
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    // DELETE (operation 9): delete the whole account (students row and applications cascade)
+    public function deleteAccount($userId, $password)
+    {
+        $stmt = $this->conn->prepare("SELECT password_hash FROM users WHERE user_id = :user_id AND role = 'student' LIMIT 1");
+        $stmt->execute([':user_id' => $userId]);
+        $hash = $stmt->fetchColumn();
+
+        if (!$hash || !password_verify($password, $hash)) {
+            return false;
+        }
+
+        $stmt = $this->conn->prepare("DELETE FROM users WHERE user_id = :user_id AND role = 'student'");
+
+        return $stmt->execute([':user_id' => $userId]);
+    }
 }
