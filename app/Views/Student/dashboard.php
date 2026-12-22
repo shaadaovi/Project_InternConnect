@@ -23,7 +23,9 @@ $totalApplications = array_sum($stats);
     </a>
     <nav>
         <a href="View/homepage.html">Home</a>
-        <a href="View/internships.html">Internships</a>
+        <a href="student-internships.php">Internships</a>
+        <a href="student-applications.php">My Applications</a>
+        <a href="student-profile.php">Profile</a>
         <a href="student-logout.php" class="logout">Log Out</a>
     </nav>
 </header>
