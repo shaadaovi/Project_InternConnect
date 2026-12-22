@@ -34,6 +34,9 @@ $totalApplications = array_sum($stats);
 
     <h1>Welcome, <?= e($profile['first_name']) ?>!</h1>
     <p class="muted">Student ID: <?= e($profile['university_student_id']) ?> &middot; <?= e($profile['email']) ?></p>
+    <?php if (!empty($lastVisit)): ?>
+        <p class="muted">Your last visit: <?= e($lastVisit) ?></p>
+    <?php endif; ?>
 
     <section class="cards">
         <div class="card"><span><?= (int) $totalApplications ?></span>Applications</div>
