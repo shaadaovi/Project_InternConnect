@@ -1,12 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile | InternConnect</title>
-    <link rel="stylesheet" href="Student_css/student-dashboard.css">
-</head>
-<body>
+<?php $title = 'Profile'; require __DIR__ . '/header.php'; ?>
     <h1>My Profile</h1>
 
     <?php if (isset($_GET['saved'])) { ?><p>Profile updated.</p><?php } ?>
@@ -26,7 +18,4 @@
 
         <button type="submit">Save changes</button>
     </form>
-
-    <p><a href="faculty-dashboard.php">Back to dashboard</a></p>
-</body>
-</html>
+<?php require __DIR__ . '/footer.php'; ?>

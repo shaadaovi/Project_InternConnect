@@ -123,4 +123,67 @@ class FacultyController
 
         return compact('errors', 'old', 'success');
     }
+
+    public function searchStudents($keyword)
+    {
+        return $this->model->searchStudents($keyword);
+    }
+
+    public function student($studentId)
+    {
+        return $this->model->student($studentId);
+    }
+
+    public function applications($studentId)
+    {
+        return $this->model->applications($studentId);
+    }
+
+    public function notes($facultyId)
+    {
+        return $this->model->notes($facultyId);
+    }
+
+    private function noteError($note)
+    {
+        if (empty($note)) {
+            return 'Note cannot be empty.';
+        }
+        if (strlen($note) < 5 || strlen($note) > 500) {
+            return 'Note must be 5 to 500 characters.';
+        }
+        return '';
+    }
+
+    public function addNote($facultyId, $studentId)
+    {
+        $note = trim((string) ($_POST['note'] ?? ''));
+        $error = $this->noteError($note);
+
+        if (!$error) {
+            $this->model->addNote($facultyId, $studentId, $note);
+        }
+        return $error;
+    }
+
+    public function changeNote($facultyId)
+    {
+        $noteId = filter_var($_POST['note_id'] ?? '', FILTER_VALIDATE_INT);
+        if (!$noteId) {
+            return 'Invalid note.';
+        }
+
+        if (($_POST['action'] ?? '') === 'delete') {
+            $this->model->deleteNote($facultyId, $noteId);
+            return '';
+        }
+
+        $note = trim((string) ($_POST['note'] ?? ''));
+        $error = $this->noteError($note);
+
+        if (!$error) {
+            $this->model->updateNote($facultyId, $noteId, $note);
+        }
+        return $error;
+    }
 }

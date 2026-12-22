@@ -73,4 +73,81 @@ class FacultyModel
             return false;
         }
     }
+
+    public function searchStudents($keyword)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT student_id, first_name, last_name, university_student_id, program
+             FROM students
+             WHERE CONCAT(first_name, ' ', last_name) LIKE ?
+                OR university_student_id LIKE ? OR program LIKE ?
+             ORDER BY first_name, last_name LIMIT 20"
+        );
+        $like = '%' . $keyword . '%';
+        $stmt->execute([$like, $like, $like]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function student($studentId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT student_id, first_name, last_name, university_student_id, program, skills
+             FROM students WHERE student_id = ?"
+        );
+        $stmt->execute([$studentId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function applications($studentId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT i.title, c.company_name, a.status, a.applied_at
+             FROM applications a
+             JOIN internships i ON i.internship_id = a.internship_id
+             JOIN companies c ON c.company_id = i.company_id
+             WHERE a.student_id = ?
+             ORDER BY a.applied_at DESC"
+        );
+        $stmt->execute([$studentId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function addNote($facultyId, $studentId, $note)
+    {
+        $stmt = $this->conn->prepare(
+            "INSERT INTO faculty_notes (faculty_id, student_id, note) VALUES (?, ?, ?)"
+        );
+        return $stmt->execute([$facultyId, $studentId, $note]);
+    }
+
+    public function notes($facultyId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT n.note_id, n.note, n.updated_at, s.first_name, s.last_name,
+                    s.university_student_id
+             FROM faculty_notes n
+             JOIN students s ON s.student_id = n.student_id
+             WHERE n.faculty_id = ?
+             ORDER BY n.updated_at DESC, n.note_id DESC"
+        );
+        $stmt->execute([$facultyId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // faculty_id in the WHERE clause stops one faculty member changing another's note.
+    public function updateNote($facultyId, $noteId, $note)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE faculty_notes SET note = ? WHERE note_id = ? AND faculty_id = ?"
+        );
+        return $stmt->execute([$note, $noteId, $facultyId]);
+    }
+
+    public function deleteNote($facultyId, $noteId)
+    {
+        $stmt = $this->conn->prepare(
+            "DELETE FROM faculty_notes WHERE note_id = ? AND faculty_id = ?"
+        );
+        return $stmt->execute([$noteId, $facultyId]);
+    }
 }
