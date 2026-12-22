@@ -16,6 +16,19 @@ class AdminController
     {
         return $this->adminModel->getAllAdmins();
     }
+    public function searchAdmins($keyword)
+{
+    return $this->adminModel->searchAdmins($keyword);
+}
+
+public function updateAdminStatus($userId, $status, $currentAdminUserId)
+{
+    return $this->adminModel->updateAdminStatus(
+        $userId,
+        $status,
+        $currentAdminUserId
+    );
+}
 
     public function dashboard()
     {
@@ -119,6 +132,24 @@ class AdminController
     {
         return $this->adminModel->getAllAdminActivityLogs($limit);
     }
+
+public function updateAnnouncement($announcementId, $title, $message, $audience)
+{
+    return $this->adminModel->updateAnnouncement(
+        $announcementId,
+        $title,
+        $message,
+        $audience
+    );
+}
+
+public function archiveAnnouncement($announcementId)
+{
+    return $this->adminModel->archiveAnnouncement(
+        $announcementId
+    );
+}
+
 }
 
 ?>

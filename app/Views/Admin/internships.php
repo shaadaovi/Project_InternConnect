@@ -1,22 +1,44 @@
 <?php
+
 $internships = $internships ?? [];
+$csrfToken = $_SESSION['csrf_token'] ?? '';
+
+function escapeInternshipValue($value)
+{
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
+
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="csrf-token"
+        content="<?= escapeInternshipValue($csrfToken) ?>"
+    >
+
     <title>Internship Management | InternConnect</title>
+
 </head>
+
 <body>
 
     <h1>Internship Management</h1>
 
     <p>Review, approve, and manage internship posts.</p>
 
+    <p id="internship-message" role="status" aria-live="polite"></p>
+
     <table border="1" cellpadding="10">
+
         <thead>
+
             <tr>
                 <th>Internship ID</th>
                 <th>Internship Title</th>
@@ -29,83 +51,85 @@ $internships = $internships ?? [];
                 <th>Status</th>
                 <th>Action</th>
             </tr>
+
         </thead>
 
-        <tbody>
+        <tbody id="internships-table-body">
 
             <?php if (!empty($internships)): ?>
 
                 <?php foreach ($internships as $internship): ?>
-                    <tr>
+
+                    <tr data-internship-id="<?= (int)$internship['internship_id'] ?>">
+
                         <td>
-                            <?= htmlspecialchars((string)$internship['internship_id']) ?>
+                            <?= escapeInternshipValue($internship['internship_id']) ?>
                         </td>
 
                         <td>
-                            <?= htmlspecialchars($internship['title']) ?>
+                            <?= escapeInternshipValue($internship['title']) ?>
                         </td>
 
                         <td>
-                            <?= htmlspecialchars($internship['company_name']) ?>
+                            <?= escapeInternshipValue($internship['company_name']) ?>
                         </td>
 
                         <td>
-                            <?= htmlspecialchars($internship['location'] ?? '') ?>
+                            <?= escapeInternshipValue($internship['location'] ?? '') ?>
                         </td>
 
                         <td>
-                            <?= htmlspecialchars($internship['internship_type'] ?? '') ?>
+                            <?= escapeInternshipValue($internship['internship_type'] ?? '') ?>
                         </td>
 
                         <td>
-                            <?= htmlspecialchars($internship['duration'] ?? '') ?>
+                            <?= escapeInternshipValue($internship['duration'] ?? '') ?>
                         </td>
 
                         <td>
-                            <?= htmlspecialchars((string)($internship['stipend'] ?? '')) ?>
+                            <?= escapeInternshipValue($internship['stipend'] ?? '') ?>
                         </td>
 
                         <td>
-                            <?= htmlspecialchars($internship['application_deadline'] ?? '') ?>
+                            <?= escapeInternshipValue($internship['application_deadline'] ?? '') ?>
                         </td>
 
-                        <td>
-    <?= htmlspecialchars($internship['status']) ?>
-</td>
+                        <td class="internship-status">
+                            <?= escapeInternshipValue($internship['status']) ?>
+                        </td>
 
-<td>
-    <?php if ($internship['status'] === 'pending'): ?>
+                        <td class="internship-action">
 
-        <form method="POST" action="admin-internships.php">
-            <input
-    type="hidden"
-    name="csrf_token"
-    value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
->
+                            <?php if ($internship['status'] === 'pending'): ?>
 
-            <input
-                type="hidden"
-                name="internship_id"
-                value="<?= htmlspecialchars((string)$internship['internship_id']) ?>"
-            >
+                                <button
+                                    type="button"
+                                    class="review-internship-button"
+                                    data-internship-id="<?= (int)$internship['internship_id'] ?>"
+                                    data-status="approved"
+                                >
+                                    Approve
+                                </button>
 
-            <button type="submit" name="status" value="approved">
-                Approve
-            </button>
+                                <button
+                                    type="button"
+                                    class="review-internship-button"
+                                    data-internship-id="<?= (int)$internship['internship_id'] ?>"
+                                    data-status="rejected"
+                                >
+                                    Reject
+                                </button>
 
-            <button type="submit" name="status" value="rejected">
-                Reject
-            </button>
+                            <?php else: ?>
 
-        </form>
+                                No action available
 
-    <?php else: ?>
+                            <?php endif; ?>
 
-        No action available
+                        </td>
 
-    <?php endif; ?>
-</td>
                     </tr>
+
                 <?php endforeach; ?>
 
             <?php else: ?>
@@ -117,7 +141,11 @@ $internships = $internships ?? [];
             <?php endif; ?>
 
         </tbody>
+
     </table>
 
+    <script src="Admin_js/admin-internships.js" defer></script>
+
 </body>
+
 </html>

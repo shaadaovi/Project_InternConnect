@@ -1,7 +1,5 @@
 <?php
 $invitations = $invitations ?? [];
-$generatedCode = $generatedCode ?? '';
-$message = $message ?? '';
 ?>
 
 <!DOCTYPE html>
@@ -9,6 +7,12 @@ $message = $message ?? '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="csrf-token"
+        content="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
+    >
+
     <title>Admin Invitations | InternConnect</title>
 </head>
 <body>
@@ -17,32 +21,29 @@ $message = $message ?? '';
 
     <p>Generate and manage administrator invitations.</p>
 
-    <?php if ($message !== ''): ?>
-        <p><?= htmlspecialchars($message) ?></p>
-    <?php endif; ?>
-
-    <?php if ($generatedCode !== ''): ?>
-        <h3>New Invitation Code</h3>
+    <section id="new-invitation-section" hidden>
+        <h2>New Invitation Code</h2>
 
         <p>
-            <strong><?= htmlspecialchars($generatedCode) ?></strong>
+            <strong id="generated-invitation-code"></strong>
         </p>
 
-        <p>Copy and share this code securely. It will not be displayed again.</p>
-    <?php endif; ?>
+        <button type="button" id="copy-invitation-code">
+            Copy Invitation Code
+        </button>
+
+        <p>Share this code securely. It will not be displayed again after leaving this page.</p>
+    </section>
+
+    <p id="invitation-feedback" role="status"></p>
 
     <h2>Generate New Invitation</h2>
 
-    <form method="POST" action="admin-invitations.php">
-        <input
-    type="hidden"
-    name="csrf_token"
-    value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
->
+    <form id="invitation-form">
 
-        <label>Administrator Role:</label><br>
+        <label for="admin-role">Administrator Role:</label><br>
 
-        <select name="admin_role" required>
+        <select name="admin_role" id="admin-role" required>
             <option value="">Select Role</option>
             <option value="verification-officer">Verification Officer</option>
             <option value="internship-moderator">Internship Moderator</option>
@@ -53,11 +54,12 @@ $message = $message ?? '';
 
         <br><br>
 
-        <label>Expiration (Days):</label><br>
+        <label for="expiration-days">Expiration (Days):</label><br>
 
         <input
             type="number"
             name="expiration_days"
+            id="expiration-days"
             min="1"
             max="30"
             value="7"
@@ -66,7 +68,7 @@ $message = $message ?? '';
 
         <br><br>
 
-        <button type="submit" name="create_invitation">
+        <button type="submit" id="generate-invitation-button">
             Generate Invitation
         </button>
 
@@ -90,36 +92,24 @@ $message = $message ?? '';
             </tr>
         </thead>
 
-        <tbody>
+        <tbody id="invitation-table-body">
 
             <?php if (!empty($invitations)): ?>
 
                 <?php foreach ($invitations as $invitation): ?>
 
                     <tr>
-                        <td>
-                            <?= htmlspecialchars((string)$invitation['invitation_id']) ?>
-                        </td>
+                        <td><?= htmlspecialchars((string) $invitation['invitation_id']) ?></td>
 
-                        <td>
-                            <?= htmlspecialchars($invitation['admin_role']) ?>
-                        </td>
+                        <td><?= htmlspecialchars($invitation['admin_role']) ?></td>
 
-                        <td>
-                            <?= htmlspecialchars($invitation['created_by_name']) ?>
-                        </td>
+                        <td><?= htmlspecialchars($invitation['created_by_name']) ?></td>
 
-                        <td>
-                            <?= htmlspecialchars($invitation['created_at']) ?>
-                        </td>
+                        <td><?= htmlspecialchars($invitation['created_at']) ?></td>
 
-                        <td>
-                            <?= htmlspecialchars($invitation['expires_at']) ?>
-                        </td>
+                        <td><?= htmlspecialchars($invitation['expires_at']) ?></td>
 
-                        <td>
-                            <?= htmlspecialchars($invitation['used_at'] ?? 'Not used') ?>
-                        </td>
+                        <td><?= htmlspecialchars($invitation['used_at'] ?? 'Not used') ?></td>
 
                         <td>
                             <?php
@@ -147,6 +137,8 @@ $message = $message ?? '';
         </tbody>
 
     </table>
+
+    <script src="Admin_js/admin-invitations.js"></script>
 
 </body>
 </html>

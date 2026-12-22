@@ -10,17 +10,100 @@ class AdminModel
     }
 
     public function getAllAdmins()
-    {
-        $sql = "SELECT admins.*, users.email, users.account_status
-                FROM admins
-                INNER JOIN users ON admins.user_id = users.user_id
-                ORDER BY admins.admin_id DESC";
+{
+    $sql = "SELECT
+                admins.admin_id,
+                admins.user_id,
+                admins.full_name,
+                admins.staff_id,
+                admins.admin_role,
+                users.email,
+                users.account_status,
+                admins.created_at
+            FROM admins
+            INNER JOIN users ON admins.user_id = users.user_id
+            WHERE users.role = 'admin'
+            ORDER BY admins.admin_id DESC";
 
-        $stmt = $this->conn->prepare($sql);
-        $stmt->execute();
+    $stmt = $this->conn->prepare($sql);
+    $stmt->execute();
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+public function searchAdmins($keyword)
+{
+    $keyword = trim($keyword);
+
+    $sql = "SELECT
+                admins.admin_id,
+                admins.user_id,
+                admins.full_name,
+                admins.staff_id,
+                admins.admin_role,
+                users.email,
+                users.account_status,
+                admins.created_at
+            FROM admins
+            INNER JOIN users ON admins.user_id = users.user_id
+            WHERE users.role = 'admin'
+              AND (
+                    admins.full_name LIKE :keyword
+                    OR admins.staff_id LIKE :keyword
+                    OR users.email LIKE :keyword
+                    OR admins.admin_role LIKE :keyword
+                  )
+            ORDER BY admins.admin_id DESC";
+
+    $stmt = $this->conn->prepare($sql);
+    $stmt->execute([
+        ':keyword' => '%' . $keyword . '%'
+    ]);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+public function updateAdminStatus($userId, $status, $currentAdminUserId)
+{
+    $userId = filter_var($userId, FILTER_VALIDATE_INT);
+
+    $allowedStatuses = ['active', 'suspended'];
+
+    if (
+        $userId === false ||
+        $userId <= 0 ||
+        !in_array($status, $allowedStatuses, true) ||
+        (int) $userId === (int) $currentAdminUserId
+    ) {
+        return false;
     }
+
+    // Confirm that the target account is an administrator.
+    $checkSql = "SELECT user_id
+                 FROM users
+                 WHERE user_id = :user_id
+                   AND role = 'admin'
+                 LIMIT 1";
+
+    $checkStmt = $this->conn->prepare($checkSql);
+    $checkStmt->execute([':user_id' => $userId]);
+
+    if (!$checkStmt->fetch(PDO::FETCH_ASSOC)) {
+        return false;
+    }
+
+    $sql = "UPDATE users
+            SET account_status = :status
+            WHERE user_id = :user_id
+              AND role = 'admin'";
+
+    $stmt = $this->conn->prepare($sql);
+
+    return $stmt->execute([
+        ':status' => $status,
+        ':user_id' => $userId
+    ]);
+}
 
     public function getDashboardStats()
     {
@@ -535,6 +618,56 @@ public function registerAdmin($data)
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+        public function updateAnnouncement($announcementId, $title, $message, $audience)
+    {
+        $allowedAudiences = ['all', 'students', 'companies', 'faculty'];
+
+        if (
+            $announcementId <= 0 ||
+            trim($title) === '' ||
+            trim($message) === '' ||
+            strlen($title) > 200 ||
+            !in_array($audience, $allowedAudiences, true)
+        ) {
+            return false;
+        }
+
+        $sql = "UPDATE announcements
+                SET title = :title,
+                    message = :message,
+                    audience = :audience
+                WHERE announcement_id = :announcement_id
+                  AND status != 'archived'";
+
+        $stmt = $this->conn->prepare($sql);
+
+        return $stmt->execute([
+            ':title' => $title,
+            ':message' => $message,
+            ':audience' => $audience,
+            ':announcement_id' => $announcementId
+        ]);
+    }
+
+    public function archiveAnnouncement($announcementId)
+    {
+        if ($announcementId <= 0) {
+            return false;
+        }
+
+        $sql = "UPDATE announcements
+                SET status = 'archived'
+                WHERE announcement_id = :announcement_id
+                  AND status != 'archived'";
+
+        $stmt = $this->conn->prepare($sql);
+
+        $stmt->execute([
+            ':announcement_id' => $announcementId
+        ]);
+
+        return $stmt->rowCount() > 0;
     }
 
 

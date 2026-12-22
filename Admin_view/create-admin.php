@@ -1,5 +1,7 @@
 <?php
 
+session_start();
+
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../app/Controllers/AdminController.php';
 
@@ -7,7 +9,10 @@ $database = new Database();
 $db = $database->connect();
 
 $adminController = new AdminController($db);
-
+// Generate CSRF token.
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 $verifiedInvitation = false;
 $invitationDetails = null;
 
@@ -91,6 +96,18 @@ function checkPhone($phone, $pattern, $emptyMessage)
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    // Validate CSRF token.
+    $submittedToken = $_POST['csrf_token'] ?? '';
+
+    if (
+        !is_string($submittedToken) ||
+        empty($_SESSION['csrf_token']) ||
+        !hash_equals($_SESSION['csrf_token'], $submittedToken)
+    ) {
+        http_response_code(403);
+        die("Invalid form submission. Please refresh the page and try again.");
+    }
 
     foreach ($fields as $field) {
         $values[$field] = trim(getPostValue($field));
@@ -328,6 +345,11 @@ if (empty($securityCode)) {
         <section class="form-card">
 
             <form id="adminRegistrationForm" action="create-admin.php" method="post" novalidate>
+                <input
+    type="hidden"
+    name="csrf_token"
+    value="<?php echo e($_SESSION['csrf_token']); ?>"
+>
 
                 <h2 class="form-section-title">Invitation and Role</h2>
 

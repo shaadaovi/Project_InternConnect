@@ -1,3 +1,4 @@
+
 <?php
 $announcements = $announcements ?? [];
 ?>
@@ -7,6 +8,12 @@ $announcements = $announcements ?? [];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="csrf-token"
+        content="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
+    >
+
     <title>Announcement Management | InternConnect</title>
 </head>
 <body>
@@ -14,63 +21,83 @@ $announcements = $announcements ?? [];
     <h1>Announcement Management</h1>
 
     <p>Create and manage announcements for InternConnect users.</p>
-    <h2>Create New Announcement</h2>
 
-<form method="POST" action="admin-announcements.php">
-    <input
-    type="hidden"
-    name="csrf_token"
-    value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
->
+    <h2 id="announcement-form-heading">Create New Announcement</h2>
 
-    <div>
-        <label>Announcement Title:</label><br>
+    <form id="announcement-form">
+
         <input
-            type="text"
-            name="title"
-            required
-            maxlength="255"
-            placeholder="Enter announcement title"
+            type="hidden"
+            id="announcement-id"
+            name="announcement_id"
+            value=""
         >
-    </div>
 
-    <br>
+        <div>
+            <label for="announcement-title">Announcement Title:</label><br>
 
-    <div>
-        <label>Announcement Message:</label><br>
-        <textarea
-            name="message"
-            rows="5"
-            required
-            placeholder="Write your announcement here..."
-        ></textarea>
-    </div>
+            <input
+                type="text"
+                id="announcement-title"
+                name="title"
+                required
+                maxlength="200"
+                placeholder="Enter announcement title"
+            >
+        </div>
 
-    <br>
+        <br>
 
-    <div>
-        <label>Target Audience:</label><br>
+        <div>
+            <label for="announcement-message">Announcement Message:</label><br>
 
-        <select name="audience" required>
-            <option value="">Select Audience</option>
-            <option value="all">All Users</option>
-            <option value="students">Students</option>
-            <option value="companies">Companies</option>
-            <option value="faculty">Faculty</option>
-        </select>
-    </div>
+            <textarea
+                id="announcement-message"
+                name="message"
+                rows="5"
+                required
+                placeholder="Write your announcement here..."
+            ></textarea>
+        </div>
 
-    <br>
+        <br>
 
-    <button type="submit" name="create_announcement">
-        Publish Announcement
-    </button>
+        <div>
+            <label for="announcement-audience">Target Audience:</label><br>
 
-</form>
+            <select
+                id="announcement-audience"
+                name="audience"
+                required
+            >
+                <option value="">Select Audience</option>
+                <option value="all">All Users</option>
+                <option value="students">Students</option>
+                <option value="companies">Companies</option>
+                <option value="faculty">Faculty</option>
+            </select>
+        </div>
 
-<hr>
+        <br>
+
+        <button type="submit" id="publish-announcement">
+            Publish Announcement
+        </button>
+
+        <button type="button" id="cancel-edit" hidden>
+            Cancel Edit
+        </button>
+
+    </form>
+
+    <p id="announcement-feedback" role="status"></p>
+
+    <hr>
+
+    <h2>All Announcements</h2>
 
     <table border="1" cellpadding="10">
+
         <thead>
             <tr>
                 <th>ID</th>
@@ -81,59 +108,73 @@ $announcements = $announcements ?? [];
                 <th>Created By</th>
                 <th>Created At</th>
                 <th>Published At</th>
+                <th>Actions</th>
             </tr>
         </thead>
 
-        <tbody>
+        <tbody id="announcement-table-body">
 
             <?php if (!empty($announcements)): ?>
 
                 <?php foreach ($announcements as $announcement): ?>
+
                     <tr>
-                        <td>
-                            <?= htmlspecialchars((string)$announcement['announcement_id']) ?>
-                        </td>
+                        <td><?= htmlspecialchars((string) $announcement['announcement_id']) ?></td>
+
+                        <td><?= htmlspecialchars($announcement['title']) ?></td>
+
+                        <td><?= htmlspecialchars($announcement['message']) ?></td>
+
+                        <td><?= htmlspecialchars($announcement['audience']) ?></td>
+
+                        <td><?= htmlspecialchars($announcement['status']) ?></td>
+
+                        <td><?= htmlspecialchars($announcement['admin_name']) ?></td>
+
+                        <td><?= htmlspecialchars($announcement['created_at']) ?></td>
+
+                        <td><?= htmlspecialchars($announcement['published_at'] ?? '') ?></td>
 
                         <td>
-                            <?= htmlspecialchars($announcement['title']) ?>
-                        </td>
+                            <?php if ($announcement['status'] !== 'archived'): ?>
 
-                        <td>
-                            <?= htmlspecialchars($announcement['message']) ?>
-                        </td>
+                                <button
+                                    type="button"
+                                    class="edit-announcement"
+                                >
+                                    Edit
+                                </button>
 
-                        <td>
-                            <?= htmlspecialchars($announcement['audience']) ?>
-                        </td>
+                                <button
+                                    type="button"
+                                    class="archive-announcement"
+                                >
+                                    Archive
+                                </button>
 
-                        <td>
-                            <?= htmlspecialchars($announcement['status']) ?>
-                        </td>
+                            <?php else: ?>
 
-                        <td>
-                            <?= htmlspecialchars($announcement['admin_name']) ?>
-                        </td>
+                                Archived
 
-                        <td>
-                            <?= htmlspecialchars($announcement['created_at']) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($announcement['published_at'] ?? '') ?>
+                            <?php endif; ?>
                         </td>
                     </tr>
+
                 <?php endforeach; ?>
 
             <?php else: ?>
 
                 <tr>
-                    <td colspan="8">No announcements found.</td>
+                    <td colspan="9">No announcements found.</td>
                 </tr>
 
             <?php endif; ?>
 
         </tbody>
+
     </table>
+
+    <script src="Admin_js/admin-announcements.js"></script>
 
 </body>
 </html>

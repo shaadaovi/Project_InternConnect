@@ -48,6 +48,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 $submittedToken = $_POST['csrf_token'] ?? '';
 
 if (
+    !is_string($submittedToken) ||
     empty($_SESSION['csrf_token']) ||
     !hash_equals($_SESSION['csrf_token'], $submittedToken)
 ) {
