@@ -18,6 +18,6 @@
         <li>Designation: <?= htmlspecialchars($profile['designation'] ?? '') ?></li>
     </ul>
 
-    <p><a href="View/homepage.html">Home</a> | <a href="faculty-logout.php">Log out</a></p>
+    <p><a href="faculty-profile.php">Edit profile</a> | <a href="View/homepage.html">Home</a> | <a href="faculty-logout.php">Log out</a></p>
 </body>
 </html>

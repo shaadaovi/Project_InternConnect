@@ -16,6 +16,32 @@ class FacultyController
         return $this->model->profile($userId);
     }
 
+    public function update($userId)
+    {
+        $d = [];
+        foreach (['fullName', 'contact', 'university', 'expertise'] as $field) {
+            $value = $_POST[$field] ?? '';
+            $d[$field] = is_string($value) ? trim($value) : '';
+        }
+
+        $errors = [];
+        if (!preg_match('/^[A-Za-z ]+$/', $d['fullName'])) {
+            $errors[] = 'Name should contain only letters.';
+        }
+        if (!ctype_digit($d['contact'])) {
+            $errors[] = 'Contact number should contain only digits.';
+        }
+        if (empty($d['university'])) {
+            $errors[] = 'University name cannot be empty.';
+        }
+
+        if (!$errors) {
+            $this->model->update($userId, $d);
+        }
+
+        return $errors;
+    }
+
     public function register()
     {
         $errors = [];

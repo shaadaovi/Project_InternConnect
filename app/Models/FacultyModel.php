@@ -34,6 +34,17 @@ class FacultyModel
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    public function update($userId, $d)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE faculty SET full_name = ?, contact_number = ?, university = ?,
+                faculty_expertise = ? WHERE user_id = ?"
+        );
+        return $stmt->execute([
+            $d['fullName'], $d['contact'], $d['university'], $d['expertise'], $userId
+        ]);
+    }
+
     // Insert into users and faculty together
     public function create($d)
     {
