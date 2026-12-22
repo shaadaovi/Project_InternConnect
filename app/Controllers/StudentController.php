@@ -60,7 +60,7 @@ class StudentController
         $password   = isset($_POST['password']) ? $_POST['password'] : '';
         $confirm    = isset($_POST['confirm-password']) ? $_POST['confirm-password'] : '';
 
-        // First name / last name: not empty, letters and spaces only
+        // ---- Rule 1 (Lab Task 03): names contain letters and spaces only ----
         if (empty($firstName)) {
             $errors['first-name'] = 'First Name cannot be empty.';
         } elseif (!preg_match('/^[A-Za-z ]+$/', $firstName)) {
@@ -73,40 +73,31 @@ class StudentController
             $errors['last-name'] = 'Last Name should contain only letters.';
         }
 
-        // ---- Rule 1: username (letters/digits/underscore, 4-20 chars) ----
+        // Username: required, letters / numbers / underscore only
         if (empty($username)) {
             $errors['username'] = 'Username cannot be empty.';
-        } elseif (strlen($username) < 4 || strlen($username) > 20) {
-            $errors['username'] = 'Username must be 4 to 20 characters long.';
-        } elseif (!ctype_alnum(str_replace('_', '', $username))) {
+        } elseif (strlen($username) > 100 || !ctype_alnum(str_replace('_', '', $username))) {
             $errors['username'] = 'Username can contain only letters, numbers and underscore.';
         }
 
-        // ---- Rule 2: university email must be valid and end with .edu or .edu.bd ----
+        // ---- Rule 2 (Lab Task 03): emails must have a valid format ----
         if (empty($uniEmail)) {
             $errors['university-email'] = 'University Email cannot be empty.';
         } elseif (!filter_var($uniEmail, FILTER_VALIDATE_EMAIL)) {
             $errors['university-email'] = 'Enter a valid email address.';
-        } elseif (!str_ends_with($uniEmail, '.edu') && !str_ends_with($uniEmail, '.edu.bd')) {
-            $errors['university-email'] = 'University email must end with .edu or .edu.bd.';
         }
 
-        // Personal email: valid, and different from the university email
         if (empty($persEmail)) {
             $errors['personal-email'] = 'Personal Email cannot be empty.';
         } elseif (!filter_var($persEmail, FILTER_VALIDATE_EMAIL)) {
             $errors['personal-email'] = 'Enter a valid email address.';
-        } elseif (strcmp(strtolower($persEmail), strtolower($uniEmail)) === 0) {
-            $errors['personal-email'] = 'Personal email must be different from the university email.';
         }
 
-        // ---- Rule 3: student ID digits only, 7 to 10 digits ----
+        // Student ID: required, letters and numbers only
         if (empty($studentId)) {
             $errors['student-id'] = 'Student ID cannot be empty.';
-        } elseif (!ctype_digit($studentId)) {
-            $errors['student-id'] = 'Student ID must contain digits only.';
-        } elseif (strlen($studentId) < 7 || strlen($studentId) > 10) {
-            $errors['student-id'] = 'Student ID must be 7 to 10 digits long.';
+        } elseif (strlen($studentId) > 50 || !ctype_alnum($studentId)) {
+            $errors['student-id'] = 'Student ID can contain only letters and numbers.';
         }
 
         // Program / study year / graduation year must be a listed option
@@ -118,12 +109,12 @@ class StudentController
             $errors['study-year'] = 'Please select your study year.';
         }
 
-        // ---- Rule 4: graduation year must be selected and numeric ----
+        // Graduation year must be one of the listed options
         if (!in_array($gradYear, $this->graduationYears) || !is_numeric($gradYear)) {
             $errors['graduation-year'] = 'Please select a valid graduation year.';
         }
 
-        // Phone: exactly 11 digits (same as JS rule)
+        // ---- Rule 5 (Lab Task 03): phone number is exactly 11 digits ----
         if (empty($phone)) {
             $errors['contact-number'] = 'Phone number cannot be empty.';
         } elseif (!preg_match('/^[0-9]{11}$/', $phone)) {
@@ -144,16 +135,7 @@ class StudentController
             $errors['country'] = 'Country cannot be empty.';
         }
 
-        // ---- Rule 5: skills optional, but if given max 20 words, comma separated ----
-        if (!empty($skills)) {
-            if (str_word_count($skills) > 20) {
-                $errors['skills'] = 'Skills must not be more than 20 words.';
-            } elseif (!str_contains($skills, ',') && str_word_count($skills) > 1) {
-                $errors['skills'] = 'Separate multiple skills with commas.';
-            }
-        }
-
-        // Password: not empty, 6+ chars, at least one number
+        // ---- Rule 3 (Lab Task 03): password has 6+ characters and a number ----
         if (empty($password)) {
             $errors['password'] = 'Password cannot be empty.';
         } elseif (strlen($password) < 6) {
@@ -162,6 +144,7 @@ class StudentController
             $errors['password'] = 'Password must contain at least one number.';
         }
 
+        // ---- Rule 4 (Lab Task 03): confirm password matches ----
         if (empty($confirm)) {
             $errors['confirm-password'] = 'Please confirm your password.';
         } elseif (strcmp($password, $confirm) !== 0) {
@@ -441,14 +424,14 @@ class StudentController
             return ['available' => false, 'message' => 'Value is empty.'];
         }
 
-        if ($field === 'username' && !preg_match('/^[A-Za-z0-9_]{4,20}$/', $value)) {
-            return ['available' => false, 'message' => 'Username must be 4 to 20 letters, numbers or underscore.'];
+        if ($field === 'username' && !ctype_alnum(str_replace('_', '', $value))) {
+            return ['available' => false, 'message' => 'Username can contain only letters, numbers and underscore.'];
         }
         if ($field === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
             return ['available' => false, 'message' => 'Enter a valid email address.'];
         }
-        if ($field === 'student-id' && !ctype_digit($value)) {
-            return ['available' => false, 'message' => 'Student ID must contain digits only.'];
+        if ($field === 'student-id' && !ctype_alnum($value)) {
+            return ['available' => false, 'message' => 'Student ID can contain only letters and numbers.'];
         }
 
         if ($this->studentModel->isTaken($field, $value)) {
