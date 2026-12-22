@@ -1,9 +1,9 @@
 <h1>Internships</h1>
 
-<form method="get" class="search-bar">
+<form method="get" class="search-bar" id="searchForm">
     <input type="text" name="q" id="searchBox" placeholder="Search by title, company or location"
            value="<?= e($keyword) ?>">
-    <select name="type">
+    <select name="type" id="typeSelect">
         <option value="">All types</option>
         <?php foreach ($types as $t): ?>
             <option value="<?= e($t) ?>" <?= $type === $t ? 'selected' : '' ?>><?= e($t) ?></option>
@@ -12,7 +12,7 @@
     <button type="submit" class="btn">Search</button>
 </form>
 
-<div id="internshipList">
+<div id="internshipList" data-csrf="<?= e($_SESSION['csrf_token']) ?>">
 <?php if (empty($internships)): ?>
     <p class="muted">No internships found.</p>
 <?php endif; ?>
@@ -44,3 +44,5 @@
     </section>
 <?php endforeach; ?>
 </div>
+
+<script src="Student_js/student-internships.js"></script>

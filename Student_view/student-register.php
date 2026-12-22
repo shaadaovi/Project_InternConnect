@@ -192,7 +192,8 @@ function showError($errors, $field)
                             required
                         >
 
-                    <?php showError($errors, 'username'); ?>
+                    <p id="usernameAvailability"></p>
+                        <?php showError($errors, 'username'); ?>
 
                         </div>
 
@@ -215,7 +216,8 @@ function showError($errors, $field)
                         <!-- JavaScript error message -->
                         <p id="universityEmailError"></p>
 
-                    <?php showError($errors, 'university-email'); ?>
+                    <p id="emailAvailability"></p>
+                        <?php showError($errors, 'university-email'); ?>
 
                         </div>
 
@@ -258,7 +260,8 @@ function showError($errors, $field)
                             required
                         >
 
-                    <?php showError($errors, 'student-id'); ?>
+                    <p id="studentIdAvailability"></p>
+                        <?php showError($errors, 'student-id'); ?>
 
                         </div>
 
@@ -645,6 +648,7 @@ function showError($errors, $field)
 
     <!-- Student Registration JavaScript -->
     <script src="../Student_js/student-registration.js"></script>
+    <script src="../Student_js/student-availability.js"></script>
 
 </body>
 

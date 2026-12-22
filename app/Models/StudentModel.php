@@ -316,4 +316,26 @@ class StudentModel
 
         return $stmt->execute([':user_id' => $userId]);
     }
+
+    // READ (operation 10): is a username / university email / student ID already taken? (used by AJAX)
+    public function isTaken($field, $value)
+    {
+        $columns = [
+            'username'   => ['students', 'username'],
+            'email'      => ['users', 'email'],
+            'student-id' => ['students', 'university_student_id']
+        ];
+
+        if (!isset($columns[$field])) {
+            return false;
+        }
+
+        list($table, $column) = $columns[$field];
+
+        // table and column come from the fixed list above, never from the user
+        $stmt = $this->conn->prepare("SELECT 1 FROM $table WHERE $column = :value LIMIT 1");
+        $stmt->execute([':value' => $value]);
+
+        return (bool) $stmt->fetchColumn();
+    }
 }
