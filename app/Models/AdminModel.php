@@ -437,6 +437,109 @@ public function registerAdmin($data)
     }
 }
 
+   
+    // Record administrator activities in the database.
+    public function logAdminActivity(
+        $userId,
+        $action,
+        $description,
+        $targetType = null,
+        $targetId = null
+    ) {
+        try {
+
+            // Find the actual administrator profile ID.
+            $adminQuery = "SELECT admin_id
+                           FROM admins
+                           WHERE user_id = :user_id
+                           LIMIT 1";
+
+            $adminStmt = $this->conn->prepare($adminQuery);
+
+            $adminStmt->execute([
+                ':user_id' => $userId
+            ]);
+
+            $adminId = $adminStmt->fetchColumn();
+
+            // Do not insert a log without a valid admin profile.
+            if (!$adminId) {
+                error_log("Admin activity logging failed: No admin profile for user ID {$userId}.");
+                return false;
+            }
+
+            // Insert activity record.
+            $sql = "INSERT INTO admin_activity_logs
+                    (
+                        admin_id,
+                        action,
+                        description,
+                        target_type,
+                        target_id,
+                        ip_address
+                    )
+                    VALUES
+                    (
+                        :admin_id,
+                        :action,
+                        :description,
+                        :target_type,
+                        :target_id,
+                        :ip_address
+                    )";
+
+            $stmt = $this->conn->prepare($sql);
+
+            return $stmt->execute([
+                ':admin_id' => $adminId,
+                ':action' => $action,
+                ':description' => $description,
+                ':target_type' => $targetType,
+                ':target_id' => $targetId,
+                ':ip_address' => $_SERVER['REMOTE_ADDR'] ?? null
+            ]);
+
+        } catch (PDOException $e) {
+
+            error_log("Admin activity logging error: " . $e->getMessage());
+            return false;
+
+        }
+    }
+
+    // Retrieve the latest administrator activity logs.
+    public function getAllAdminActivityLogs($limit = 100)
+    {
+        $limit = max(1, min((int)$limit, 500));
+
+        $sql = "SELECT
+                    logs.log_id,
+                    logs.admin_id,
+                    admins.full_name AS admin_name,
+                    logs.action,
+                    logs.description,
+                    logs.target_type,
+                    logs.target_id,
+                    logs.ip_address,
+                    logs.created_at
+                FROM admin_activity_logs AS logs
+                LEFT JOIN admins
+                    ON logs.admin_id = admins.admin_id
+                ORDER BY logs.created_at DESC, logs.log_id DESC
+                LIMIT :limit";
+
+        $stmt = $this->conn->prepare($sql);
+
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+
+
+
 
 
 

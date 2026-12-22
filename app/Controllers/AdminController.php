@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . '/../Models/AdminModel.php';
@@ -21,7 +22,6 @@ class AdminController
         return $this->adminModel->getDashboardStats();
     }
 
-
     public function users()
     {
         return $this->adminModel->getAllUsers();
@@ -34,7 +34,10 @@ class AdminController
 
     public function updateUserStatus($userId, $status)
     {
-        return $this->adminModel->updateUserStatus($userId, $status);
+        return $this->adminModel->updateUserStatus(
+            $userId,
+            $status
+        );
     }
 
     public function internships()
@@ -64,8 +67,13 @@ class AdminController
             $audience
         );
     }
-    public function createAdminInvitation($codeHash, $adminRole, $createdBy, $expiresAt)
-    {
+
+    public function createAdminInvitation(
+        $codeHash,
+        $adminRole,
+        $createdBy,
+        $expiresAt
+    ) {
         return $this->adminModel->createAdminInvitation(
             $codeHash,
             $adminRole,
@@ -73,18 +81,44 @@ class AdminController
             $expiresAt
         );
     }
+
     public function adminInvitations()
     {
         return $this->adminModel->getAllAdminInvitations();
     }
+
     public function verifyAdminInvitation($invitationCode)
     {
         return $this->adminModel->verifyAdminInvitation(
             $invitationCode
         );
     }
+
     public function registerAdmin($data)
-{
-    return $this->adminModel->registerAdmin($data);
+    {
+        return $this->adminModel->registerAdmin($data);
+    }
+
+    public function logActivity(
+        $userId,
+        $action,
+        $description,
+        $targetType = null,
+        $targetId = null
+    ) {
+        return $this->adminModel->logAdminActivity(
+            $userId,
+            $action,
+            $description,
+            $targetType,
+            $targetId
+        );
+    }
+
+    public function activityLogs($limit = 100)
+    {
+        return $this->adminModel->getAllAdminActivityLogs($limit);
+    }
 }
-}
+
+?>
