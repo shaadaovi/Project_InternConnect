@@ -12,6 +12,10 @@
     <button type="submit" class="btn">Search</button>
 </form>
 
+<?php if (!empty($usedSavedSearch)): ?>
+    <p class="muted">Showing your last saved search. <a href="student-internships.php?clear=1">Clear saved search</a></p>
+<?php endif; ?>
+
 <div id="internshipList" data-csrf="<?= e($_SESSION['csrf_token']) ?>">
 <?php if (empty($internships)): ?>
     <p class="muted">No internships found.</p>

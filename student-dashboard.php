@@ -31,6 +31,16 @@ if ($data === null) {
     exit;
 }
 
+// Cookie: show the time of the previous visit, then store the current one
+$lastVisit = $_COOKIE['student_last_visit'] ?? '';
+
+setcookie('student_last_visit', date('d M Y, h:i A'), [
+    'expires'  => time() + (30 * 24 * 60 * 60),
+    'path'     => '/',
+    'httponly' => true,
+    'samesite' => 'Lax'
+]);
+
 $profile = $data['profile'];
 $stats   = $data['stats'];
 
