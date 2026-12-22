@@ -23,6 +23,17 @@ class FacultyModel
         return (bool) $stmt->fetchColumn();
     }
 
+    public function profile($userId)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT f.*, u.email FROM faculty f
+             JOIN users u ON u.user_id = f.user_id
+             WHERE f.user_id = ?"
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
     // Insert into users and faculty together
     public function create($d)
     {

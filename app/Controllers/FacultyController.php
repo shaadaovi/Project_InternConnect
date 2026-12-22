@@ -11,6 +11,11 @@ class FacultyController
         $this->model = new FacultyModel($db);
     }
 
+    public function profile($userId)
+    {
+        return $this->model->profile($userId);
+    }
+
     public function register()
     {
         $errors = [];

@@ -117,6 +117,11 @@ if (
             header("Location: ../student-dashboard.php");
             exit;
 
+        } elseif ($authenticatedUser['role'] === 'faculty') {
+
+            header("Location: ../faculty-dashboard.php");
+            exit;
+
         } else {
 
             $formMessage = "Login successful. Your dashboard integration is pending.";
