@@ -1,5 +1,4 @@
 <?php session_start(); $old = $_SESSION["old"] ?? []; unset($_SESSION["old"]); ?>
-```html
 <!DOCTYPE html>
 <html lang="en">
 
@@ -9,6 +8,8 @@
 
     <title>Company Registration | InternConnect</title>
 
+    <link rel="icon" type="image/png" href="../Images/favicon-512.png">
+
     <link rel="stylesheet" href="../Company_css/company-registration.css">
     <script src="../Company_js/company-register.js" defer></script>
 </head>
@@ -16,8 +17,8 @@
 <body id="top">
 
     <header class="company-header">
-        <a href="../View/homepage.html" class="brand-logo">
-            InternConnect<span>.</span>
+        <a class="brand-logo" href="../View/homepage.html">
+            <img src="../Images/internconnect-logo.png" alt="InternConnect">
         </a>
 
         <nav class="company-nav">

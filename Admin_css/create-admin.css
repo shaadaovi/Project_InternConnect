@@ -26,6 +26,12 @@ body {
     text-decoration: none;
 }
 
+.logo img {
+    height: 42px;
+    width: auto;
+    vertical-align: middle;
+}
+
 .site-header p {
     margin: 6px 0 0;
     color: #d8e5df;
@@ -235,4 +241,10 @@ body {
     .button-row {
         flex-direction: column-reverse;
     }
+}
+
+a.reset-button {
+    display: inline-block;
+    text-decoration: none;
+    text-align: center;
 }
