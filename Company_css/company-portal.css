@@ -1,0 +1,12 @@
+body{margin:0;font-family:Arial,sans-serif;background:#f5f7fb;color:#1c2536}
+nav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:14px 24px;background:#172554;color:#fff}
+nav a{color:#fff;text-decoration:none}
+nav form{margin-left:auto}
+main{max-width:960px;margin:auto;padding:24px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+input,textarea{padding:9px;border:1px solid #bbc;border-radius:6px;font:inherit}
+#search{width:100%;box-sizing:border-box;margin-bottom:12px}
+.card{display:grid;gap:12px;max-width:520px;background:#fff;padding:20px;border-radius:10px}
+.card label{display:grid;gap:4px}
+button{padding:8px 14px;margin-right:4px;border:0;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer}

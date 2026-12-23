@@ -1,3 +1,4 @@
+<?php session_start(); $old = $_SESSION["old"] ?? []; unset($_SESSION["old"]); ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,7 +8,7 @@
 
     <title>Company Registration | InternConnect</title>
 
-     <link rel="icon" type="image/png" href="../Images/favicon-512.png">
+    <link rel="icon" type="image/png" href="../Images/favicon-512.png">
 
     <link rel="stylesheet" href="../Company_css/company-registration.css">
     <script src="../Company_js/company-register.js" defer></script>
@@ -17,14 +18,14 @@
 
     <header class="company-header">
         <a class="brand-logo" href="../View/homepage.html">
-    <img src="../Images/internconnect-logo.png" alt="InternConnect">
-</a>
+            <img src="../Images/internconnect-logo.png" alt="InternConnect">
+        </a>
 
         <nav class="company-nav">
             <a href="../View/homepage.html">Home</a>
             <a href="../View/about.html">About</a>
             <a href="../View/contact.html">Contact</a>
-            <a href="../View/login.php" class="nav-login">Log In</a>
+            <a href="company-login.php" class="nav-login">Log In</a>
         </nav>
     </header>
 
@@ -96,8 +97,10 @@
                     <p>Complete the details below to create your company profile.</p>
                 </div>
 
-                <form id="companyForm" action="company-portal.html"
+                <?php include "messages.php"; ?>
+<form id="companyForm" action="../Company_controller/CompanyController.php"
                       method="post" class="company-form" novalidate>
+<input type="hidden" name="action" value="register">
 
                     <div class="form-section-title">
                         <span>01</span>
@@ -107,7 +110,7 @@
                     <div class="field-group">
                         <label for="company-name">Company Name</label>
                         <input type="text" id="company-name"
-                               name="company_name"
+                               name="company_name" value="<?= htmlspecialchars($old["company_name"] ?? "") ?>"
                                placeholder="e.g. ABC Technologies Ltd."
                                required>
                     </div>
@@ -116,20 +119,20 @@
                         <label for="industry">Industry</label>
                         <select id="industry" name="industry" required>
                             <option value="">Choose an industry</option>
-                            <option value="Information Technology">Information Technology</option>
-                            <option value="Software Development">Software Development</option>
-                            <option value="Finance">Finance and Banking</option>
-                            <option value="Education">Education</option>
-                            <option value="Healthcare">Healthcare</option>
-                            <option value="Marketing">Marketing and Advertising</option>
-                            <option value="Manufacturing">Manufacturing</option>
-                            <option value="Other">Other</option>
+                            <option value="Information Technology" <?= ($old["industry"] ?? "") === "Information Technology" ? "selected" : "" ?>>Information Technology</option>
+                            <option value="Software Development" <?= ($old["industry"] ?? "") === "Software Development" ? "selected" : "" ?>>Software Development</option>
+                            <option value="Finance" <?= ($old["industry"] ?? "") === "Finance" ? "selected" : "" ?>>Finance and Banking</option>
+                            <option value="Education" <?= ($old["industry"] ?? "") === "Education" ? "selected" : "" ?>>Education</option>
+                            <option value="Healthcare" <?= ($old["industry"] ?? "") === "Healthcare" ? "selected" : "" ?>>Healthcare</option>
+                            <option value="Marketing" <?= ($old["industry"] ?? "") === "Marketing" ? "selected" : "" ?>>Marketing and Advertising</option>
+                            <option value="Manufacturing" <?= ($old["industry"] ?? "") === "Manufacturing" ? "selected" : "" ?>>Manufacturing</option>
+                            <option value="Other" <?= ($old["industry"] ?? "") === "Other" ? "selected" : "" ?>>Other</option>
                         </select>
                     </div>
 
                     <div class="field-group">
                         <label for="website">Company Website</label>
-                        <input type="text" id="website" name="website"
+                        <input type="text" id="website" name="website" value="<?= htmlspecialchars($old["website"] ?? "") ?>"
                                placeholder="https://www.example.com">
                         <small id="websiteError" class="error-message"></small>
                     </div>
@@ -138,11 +141,11 @@
                         <label for="company-size">Company Size</label>
                         <select id="company-size" name="company_size" required>
                             <option value="">Select company size</option>
-                            <option value="1-10">1–10 employees</option>
-                            <option value="11-50">11–50 employees</option>
-                            <option value="51-200">51–200 employees</option>
-                            <option value="201-500">201–500 employees</option>
-                            <option value="500+">More than 500 employees</option>
+                            <option value="1-10" <?= ($old["company_size"] ?? "") === "1-10" ? "selected" : "" ?>>1–10 employees</option>
+                            <option value="11-50" <?= ($old["company_size"] ?? "") === "11-50" ? "selected" : "" ?>>11–50 employees</option>
+                            <option value="51-200" <?= ($old["company_size"] ?? "") === "51-200" ? "selected" : "" ?>>51–200 employees</option>
+                            <option value="201-500" <?= ($old["company_size"] ?? "") === "201-500" ? "selected" : "" ?>>201–500 employees</option>
+                            <option value="500+" <?= ($old["company_size"] ?? "") === "500+" ? "selected" : "" ?>>More than 500 employees</option>
                         </select>
                     </div>
 
@@ -150,14 +153,14 @@
                         <label for="address">Company Address</label>
                         <textarea id="address" name="address" rows="2"
                                   placeholder="Enter your office address"
-                                  required></textarea>
+                                  required><?= htmlspecialchars($old["address"] ?? "") ?></textarea>
                         <small id="addressError" class="error-message"></small>
                     </div>
 
                     <div class="field-group full-width">
                         <label for="description">About the Company</label>
                         <textarea id="description" name="description" rows="3"
-                                  placeholder="Briefly describe your organization and what it does"></textarea>
+                                  placeholder="Briefly describe your organization and what it does"><?= htmlspecialchars($old["description"] ?? "") ?></textarea>
                     </div>
 
                     <div class="form-section-title">
@@ -168,27 +171,27 @@
                     <div class="field-group">
                         <label for="recruiter-name">Recruiter / Contact Name</label>
                         <input type="text" id="recruiter-name"
-                               name="recruiter_name"
+                               name="recruiter_name" value="<?= htmlspecialchars($old["recruiter_name"] ?? "") ?>"
                                placeholder="Enter full name" required>
                         <small id="nameError" class="error-message"></small>
                     </div>
 
                     <div class="field-group">
                         <label for="designation">Job Title / Designation</label>
-                        <input type="text" id="designation" name="designation"
+                        <input type="text" id="designation" name="designation" value="<?= htmlspecialchars($old["designation"] ?? "") ?>"
                                placeholder="e.g. HR Manager" required>
                     </div>
 
                     <div class="field-group">
                         <label for="email">Official Email Address</label>
-                        <input type="text" id="email" name="email"
+                        <input type="text" id="email" name="email" value="<?= htmlspecialchars($old["email"] ?? "") ?>"
                                placeholder="name@company.com" required>
                         <small id="emailError" class="error-message"></small>
                     </div>
 
                     <div class="field-group">
                         <label for="phone">Contact Number</label>
-                        <input type="text" id="phone" name="phone"
+                        <input type="text" id="phone" name="phone" value="<?= htmlspecialchars($old["phone"] ?? "") ?>"
                                placeholder="Enter phone number" required>
                         <small id="phoneError" class="error-message"></small>
                     </div>
@@ -225,7 +228,7 @@
                         </button>
 
                         <p>Already registered?
-                            <a href="../View/login.php">Log in here</a>
+                            <a href="company-login.php">Log in here</a>
                         </p>
                     </div>
 
