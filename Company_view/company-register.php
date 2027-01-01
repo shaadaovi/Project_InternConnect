@@ -1,4 +1,20 @@
-<?php session_start(); $old = $_SESSION["old"] ?? []; unset($_SESSION["old"]); ?>
+<?php
+session_start();
+
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../app/Controllers/CompanyController.php';
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+$database = new Database();
+$controller = new CompanyController($database->connect());
+extract($controller->register());
+
+$registered = !empty($_SESSION['company_registered']);
+unset($_SESSION['company_registered']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -25,7 +41,7 @@
             <a href="../View/homepage.html">Home</a>
             <a href="../View/about.html">About</a>
             <a href="../View/contact.html">Contact</a>
-            <a href="company-login.php" class="nav-login">Log In</a>
+            <a href="../View/login.php" class="nav-login">Log In</a>
         </nav>
     </header>
 
@@ -97,10 +113,15 @@
                     <p>Complete the details below to create your company profile.</p>
                 </div>
 
-                <?php include "messages.php"; ?>
-<form id="companyForm" action="../Company_controller/CompanyController.php"
+                <?php foreach ($errors as $error): ?>
+                    <p style="color:#c0392b"><?= htmlspecialchars($error) ?></p>
+                <?php endforeach; ?>
+                <?php if ($registered): ?>
+                    <p style="color:#1e8449">Account created. <a href="../View/login.php">Log in here</a>.</p>
+                <?php endif; ?>
+<form id="companyForm" action="company-register.php"
                       method="post" class="company-form" novalidate>
-<input type="hidden" name="action" value="register">
+<input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
                     <div class="form-section-title">
                         <span>01</span>
@@ -228,7 +249,7 @@
                         </button>
 
                         <p>Already registered?
-                            <a href="company-login.php">Log in here</a>
+                            <a href="../View/login.php">Log in here</a>
                         </p>
                     </div>
 

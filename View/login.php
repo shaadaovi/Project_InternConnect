@@ -118,6 +118,11 @@ if (
             header("Location: ../student-dashboard.php");
             exit;
 
+        } elseif ($authenticatedUser['role'] === 'company') {
+
+            header("Location: ../company-dashboard.php");
+            exit;
+
         } elseif ($authenticatedUser['role'] === 'faculty') {
 
             header("Location: ../faculty-dashboard.php");
